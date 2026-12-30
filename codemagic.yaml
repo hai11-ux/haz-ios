@@ -40,6 +40,11 @@ workflows:
         script: |
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/HaZ.app Payload/HaZ.app
+          sips -z 120 120 /tmp/haz-512.png --out Payload/HaZ.app/AppIcon60x60@2x.png
+          sips -z 180 180 /tmp/haz-512.png --out Payload/HaZ.app/AppIcon60x60@3x.png
+          sips -z 152 152 /tmp/haz-512.png --out Payload/HaZ.app/AppIcon76x76@2x~ipad.png
+          sips -z 1024 1024 /tmp/haz-512.png --out Payload/HaZ.app/iTunesArtwork.png
+          ls -lh Payload/HaZ.app/
           ldid -S Payload/HaZ.app/HaZ || true
           zip -r9 HaZ.ipa Payload
           ls -lh HaZ.ipa
