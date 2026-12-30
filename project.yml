@@ -1,0 +1,27 @@
+name: HaZ
+options:
+  bundleIdPrefix: dev.workers.vienminhhai11
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  HaZ:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+    resources:
+      - path: Assets.xcassets
+    settings:
+      base:
+        PRODUCT_NAME: HaZ
+        PRODUCT_BUNDLE_IDENTIFIER: dev.workers.vienminhhai11.haz
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        INFOPLIST_FILE: Sources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGNING_REQUIRED: "NO"
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_BITCODE: "NO"
