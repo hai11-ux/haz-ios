@@ -1,0 +1,64 @@
+name: Build HaZ IPA (TrollStore)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Generate AppIcon asset catalog from live HaZ icon
+        run: |
+          mkdir -p Assets.xcassets/AppIcon.appiconset
+          curl -fsSL "https://haz-webhook.vienminhhai11.workers.dev/icon-512.png" -o /tmp/haz-512.png
+          sips -z 1024 1024 /tmp/haz-512.png --out Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          cat > Assets.xcassets/Contents.json << 'JSON'
+          { "info": { "author": "xcode", "version": 1 } }
+          JSON
+          cat > Assets.xcassets/AppIcon.appiconset/Contents.json << 'JSON'
+          {
+            "images": [
+              { "filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+
+      - name: Install XcodeGen & ldid
+        run: brew install xcodegen ldid
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project HaZ.xcodeproj \
+            -scheme HaZ \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Fake-sign & package HaZ.ipa for TrollStore
+        run: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/HaZ.app Payload/HaZ.app
+          ldid -S Payload/HaZ.app/HaZ || true
+          zip -r9 HaZ.ipa Payload
+          ls -lh HaZ.ipa
+
+      - name: Upload HaZ.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HaZ-iOS-TrollStore-IPA
+          path: HaZ.ipa
+          retention-days: 30
