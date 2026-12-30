@@ -1,0 +1,47 @@
+workflows:
+  haz-ios-trollstore:
+    name: Build HaZ IPA (TrollStore)
+    instance_type: mac_mini_m2
+    max_build_duration: 20
+    scripts:
+      - name: Generate AppIcon from live HaZ icon
+        script: |
+          mkdir -p Assets.xcassets/AppIcon.appiconset
+          curl -fsSL "https://haz-webhook.vienminhhai11.workers.dev/icon-512.png" -o /tmp/haz-512.png
+          sips -z 1024 1024 /tmp/haz-512.png --out Assets.xcassets/AppIcon.appiconset/icon-1024.png
+          cat > Assets.xcassets/Contents.json << 'JSON'
+          { "info": { "author": "xcode", "version": 1 } }
+          JSON
+          cat > Assets.xcassets/AppIcon.appiconset/Contents.json << 'JSON'
+          {
+            "images": [
+              { "filename": "icon-1024.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          JSON
+      - name: Install XcodeGen & ldid
+        script: brew install xcodegen ldid
+      - name: Generate Xcode project
+        script: xcodegen generate
+      - name: Build unsigned iOS app
+        script: |
+          xcodebuild \
+            -project HaZ.xcodeproj \
+            -scheme HaZ \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: Fake-sign & package HaZ.ipa for TrollStore
+        script: |
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/HaZ.app Payload/HaZ.app
+          ldid -S Payload/HaZ.app/HaZ || true
+          zip -r9 HaZ.ipa Payload
+          ls -lh HaZ.ipa
+    artifacts:
+      - HaZ.ipa
